@@ -1243,9 +1243,14 @@ export const i18n_en = {
     only_for: '{{instrument}} only',
     // the layer is named from its instrument, its number and its scale ("Violin 2 (Eb)")
     auto_name: 'Automatic name',
-    auto_name_description: 'Name the layer from its instrument, number and scale, updated on every change',
+    auto_name_description:
+      'Name the layer from its instrument, number and scale, updated on every change',
     // a switch under the instrument picker: swap this layer and its scale layers together
     swap_whole_group: 'Swap all of {{name}} ({{n}} layers)',
+    swap_applies_to: 'Instrument change applies to',
+    swap_scope_layer: 'This layer only',
+    swap_scope_instrument: 'Every {{name}} ({{n}} layers)',
+    swap_scope_group: '{{name}} with its scale layers ({{n}} layers)',
     volume_down: 'Lower volume by 1%',
     volume_up: 'Raise volume by 1%',
     // "Apply to: This layer | Every Violin | Violin 2"

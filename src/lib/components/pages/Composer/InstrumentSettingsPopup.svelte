@@ -54,8 +54,12 @@
    * section of the orchestra is a run of edits on one group, not a choice made per edit.
    */
   let volumeScope = $state<'layer' | 'instrument' | 'group'>('layer');
-  //remembered between openings, like the volume scope: swap the layer's scale layers with it
-  let swapWholeGroup = $state(false);
+  /**
+   * WHICH LAYERS AN INSTRUMENT SWAP REACHES, remembered between openings like the volume scope:
+   * this layer, every layer playing the same instrument, or this layer's group (it and the scale
+   * layers made for its missing keys).
+   */
+  let swapScope = $state<'layer' | 'instrument' | 'group'>('layer');
   /** What a merge-with-fitting does with a note whose pitch class the destination lacks. */
   let fitPolicy = $state<MissingKeyPolicy>('keep');
   const VOLUME_PRESETS = [0, 25, 50, 75, 100];
@@ -303,11 +307,52 @@
   /** This layer and the scale layers made to cover its missing keys ("Violin 2", "Violin 2 (Eb)"). */
   const groupTargets = $derived(layersInScope(instruments, currentLayer, 'group', songPitch));
 
+  /** Every layer playing this layer's instrument, this one included. */
+  const instrumentTargets = $derived(
+    layersInScope(instruments, currentLayer, 'instrument', songPitch)
+  );
+  /** The layers a swap reaches with the current scope (always includes this one). */
+  const swapTargets = $derived(
+    swapScope === 'instrument'
+      ? instrumentTargets
+      : swapScope === 'group'
+        ? groupTargets
+        : [currentLayer]
+  );
+  /** The scope choices worth offering: a scope that reaches only this layer is left out. */
+  const swapOptions = $derived([
+    { value: 'layer' as const, label: t('instrument_settings:swap_scope_layer') },
+    ...(instrumentTargets.length > 1
+      ? [
+          {
+            value: 'instrument' as const,
+            label: t('instrument_settings:swap_scope_instrument', {
+              name: tInstrument(instrument.name),
+              n: instrumentTargets.length,
+            }),
+          },
+        ]
+      : []),
+    ...(groupTargets.length > 1
+      ? [
+          {
+            value: 'group' as const,
+            label: t('instrument_settings:swap_scope_group', {
+              name: groupLabel,
+              n: groupTargets.length,
+            }),
+          },
+        ]
+      : []),
+  ]);
+
   function changeInstrument(name: InstrumentName) {
-    if (!swapWholeGroup || groupTargets.length <= 1 || !onChangeMany) {
+    //a scope this layer no longer offers (another layer, a changed roster) falls back to it alone
+    const offered = swapOptions.some((option) => option.value === swapScope);
+    if (!offered || swapTargets.length <= 1 || !onChangeMany) {
       return onChange(instrument.withInstrument(name));
     }
-    onChangeMany(groupTargets, (layer) => layer.withInstrument(name));
+    onChangeMany(swapTargets, (layer) => layer.withInstrument(name));
   }
 
   const labels = $derived(layerLabels(instruments, songPitch, (name) => tInstrument(name)));
@@ -433,15 +478,20 @@
                   onChange={changeInstrument}
                 />
               </div>
-              {#if groupTargets.length > 1}
+              {#if swapOptions.length > 1}
                 <div class="settings-row">
-                  <span>
-                    {t('instrument_settings:swap_whole_group', {
-                      name: groupLabel,
-                      n: groupTargets.length,
-                    })}
-                  </span>
-                  <Switch checked={swapWholeGroup} onchange={(on) => (swapWholeGroup = on)} />
+                  <span id="{uid}-swap-scope">{t('instrument_settings:swap_applies_to')}</span>
+                  <AppSelect
+                    style="width:var(--settings-control-width)"
+                    value={swapOptions.some((option) => option.value === swapScope)
+                      ? swapScope
+                      : 'layer'}
+                    options={swapOptions}
+                    {disabled}
+                    labelledby="{uid}-swap-scope"
+                    surface="composer.layer-swap-scope"
+                    onChange={(scope) => (swapScope = scope)}
+                  />
                 </div>
               {/if}
               <div class="settings-row">
