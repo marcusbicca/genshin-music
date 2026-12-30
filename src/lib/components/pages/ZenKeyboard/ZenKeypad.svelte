@@ -1,15 +1,6 @@
-<script module lang="ts">
-  // QUIRK: the trailing } in this string is deliberate, not a typo - it makes the "zen-keyboard"
-  // token never match the :global(.zen-keyboard) rule at the bottom of this file, so that rule's
-  // margin never applies. Reproduces old's own dead-styling bug (a stray brace outside its
-  // original CSS-Modules interpolation) faithfully. Flagged, not fixed.
-  const cssBase = `keyboard zen-keyboard}`;
-</script>
-
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { noteLabelForDisplay } from '$lib/games/jianpu';
-  import { zenKeyboardStore } from '$stores/ZenKeyboardStore.svelte';
+  import { noteLabel } from '$cmp/NoteLabel.svelte';
   import { createKeyboardListener } from '$stores/KeybindsStore.svelte';
   import type { Instrument, ObservableNote } from '$lib/audio/Instrument.svelte';
   import type { NoteNameType, Pitch } from '$core/legacyConfig';
@@ -60,25 +51,21 @@
 </script>
 
 <!-- The Shape is handed the keyboard's notes and decides where each one goes (ADR-0005 §1);
-     the snippet gets the note back plus the Button it came from. The two still come from
-     different clocks - notes from the store, `shape` from the instrument - so during an
-     instrument swap the store can briefly hold the previous instrument's notes; that is
-     exactly what the old `count={...keyboard.length}` did, and the notes now travel with
-     the count instead of being looked up by an index that could outrun the array. -->
+     the snippet gets the note back plus the Button it came from. The Shape, the notes and the
+     labels are all read from the one `instrument`: notes handed over a moment later drew the
+     previous instrument's keys with the new one's labels, and a key past the end of a smaller
+     instrument has none, which took the page down. -->
 <ShapeKeyboard
   shape={instrument.shape}
-  notes={zenKeyboardStore.keyboard}
-  class={cssBase + (noteNameType === '1 2 3' ? ' jianpu-mode' : '')}
+  notes={instrument.notes}
+  class={'keyboard zen-keyboard' + (noteNameType === '1 2 3' ? ' jianpu-mode' : '')}
   style="transform:scale({scale / 100}) translateY({verticalOffset}px);margin-top:unset"
 >
   {#snippet button(note, button)}
     <ZenNote
       keyPadding={keySpacing}
       instrumentName={instrument.name}
-      noteText={noteLabelForDisplay(
-        instrument.getNoteText(button, noteNameType, pitch),
-        noteNameType
-      )}
+      noteText={noteLabel(instrument.getNoteText(button, noteNameType, pitch), noteNameType)}
       noteImage={note.noteImage}
       {note}
       onClick={onNoteClick}
@@ -87,9 +74,3 @@
     />
   {/snippet}
 </ShapeKeyboard>
-
-<style>
-  :global(.zen-keyboard) {
-    margin: auto 0;
-  }
-</style>

@@ -3,6 +3,9 @@ import { IS_BETA } from '$lib/env';
 import { CHANGELOG } from '$core/changelog';
 import { allBlogPosts, isBlogPostForGame } from '$cmp/blog/allPosts';
 import { blogPostDate, blogPostPath } from '$cmp/blog/structuredData';
+import { LIBRARY_PATH } from '$lib/music/library/addresses';
+import { musicPagesBuilt } from '$lib/music/musicPagesBuilt';
+import { sitemapAnswer } from '$lib/sitemap';
 
 export const prerender = true;
 
@@ -13,12 +16,19 @@ const OTHER_GAME_POSTS = new Set(
     .map((post) => `/blog/posts/${post.relativeUrl}`)
 );
 
-/** Discovered from the route files, so a new page is listed the moment it exists. */
+/**
+ * Discovered from the route files, so a new page is listed the moment it exists. Only routes with no
+ * parameter: the Song Library's home is under one ([library=library], there only with a music
+ * service), and is added by name where it is. Its songs' pages need a read of the service to list:
+ * they have a sitemap of their own (src/routes/[library=library]/sitemap.xml), which robots.txt
+ * names beside this one. The authors' pages are in neither: each is linked from its songs' pages.
+ */
 function routes() {
   const modules = import.meta.glob('/src/routes/**/+page.svelte');
   return Object.keys(modules)
     .map((file) => file.replace('/src/routes', '').replace('/+page.svelte', '') || '/')
     .filter((route) => !route.includes('['))
+    .concat(musicPagesBuilt() ? [LIBRARY_PATH] : [])
     .filter((route) => !NOINDEX_PATHS.has(route))
     .filter((route) => !OTHER_GAME_POSTS.has(route))
     .sort();
@@ -42,16 +52,7 @@ function lastModified(): Map<string, string> {
   return dates;
 }
 
-function escapeXml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-export const GET = async () => {
+export const GET = () => {
   // The beta is noindex (RootMetadata), so listing its urls would only ever contradict
   // that. It still builds a sitemap, and that sitemap is empty on purpose.
   const paths = IS_BETA ? [] : routes();
@@ -60,20 +61,7 @@ export const GET = async () => {
   // Deliberately CANONICAL_ORIGIN and not the deployed origin: the subpath builds serve
   // the same pages under /skyMusic and /genshinMusic, and both should point a crawler at
   // the one origin those pages canonicalise to.
-  const entries = paths.map((route) => {
-    const lastmod = dates.get(route);
-    return [
-      '  <url>',
-      `    <loc>${escapeXml(CANONICAL_ORIGIN + route)}</loc>`,
-      ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
-      '  </url>',
-    ].join('\n');
-  });
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${entries.join('\n')}
-</urlset>`;
-
-  return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
+  return sitemapAnswer(
+    paths.map((route) => ({ address: CANONICAL_ORIGIN + route, changed: dates.get(route) }))
+  );
 };

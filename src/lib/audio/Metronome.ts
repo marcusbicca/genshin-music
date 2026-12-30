@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { asset } from '$app/paths';
 import { fetchAudioBuffer } from './Instrument.svelte';
 import * as workerTimers from 'worker-timers';
 
@@ -111,7 +111,6 @@ function wakeIntervalMs(period: number) {
  * reintroduce it.
  */
 export class Metronome {
-  emptyBuffer: AudioBuffer | null = null;
   bpm: number;
   beats: number = 4;
   volume: number = 50;
@@ -151,7 +150,7 @@ export class Metronome {
   init(audioContext: AudioContext) {
     this.audioContext = audioContext;
     this.volumeNode = audioContext.createGain();
-    this.loadBuffers();
+    void this.loadBuffers();
     // Straight to destination, past AudioProvider's node registry AND the master bus - so the
     // metronome gets no reverb, and AudioProvider.startRecording() (which records the master bus
     // output) does not capture it. Preserved deliberately. The cost is that it is the one path the
@@ -185,24 +184,24 @@ export class Metronome {
     this.volumeNode.gain.value = volume / 100;
   }
 
+  /**
+   * Fetches and decodes the two clicks. One that does not load (no connection, a context that
+   * cannot decode yet: iOS gave one with a sample rate of 0) leaves the click there was, or none:
+   * its beats are silent then, and the next `start` asks for it again. Never throws, as nothing
+   * waits for it.
+   */
   async loadBuffers() {
-    if (!this.audioContext) return;
-    this.emptyBuffer = this.audioContext.createBuffer(
-      2,
-      this.audioContext.sampleRate,
-      this.audioContext.sampleRate
-    );
-    const promises = [
-      fetchAudioBuffer(`${base}/assets/audio/MetronomeSFX/bar.mp3`, this.audioContext).catch(
-        () => this.emptyBuffer
-      ),
-      fetchAudioBuffer(`${base}/assets/audio/MetronomeSFX/quarter.mp3`, this.audioContext).catch(
-        () => this.emptyBuffer
-      ),
-    ];
-    const result = await Promise.all(promises);
-    this.indicatorBuffer = result[0];
-    this.crochetBuffer = result[1];
+    const context = this.audioContext;
+    if (!context) return;
+    const load = (url: string) => fetchAudioBuffer(url, context).catch(() => null);
+    const [indicator, crochet] = await Promise.all([
+      load(asset('assets/audio/MetronomeSFX/bar.mp3')),
+      load(asset('assets/audio/MetronomeSFX/quarter.mp3')),
+    ]);
+    // Decoded for a context replaced meanwhile: the new one's init loads its own.
+    if (this.audioContext !== context) return;
+    this.indicatorBuffer = indicator ?? this.indicatorBuffer;
+    this.crochetBuffer = crochet ?? this.crochetBuffer;
   }
 
   start(firstBeatDelayMs = METRONOME_START_MARGIN_MS) {
@@ -216,6 +215,7 @@ export class Metronome {
     // and starting onto a disconnected output is the silent-but-running state described there.
     // Refusing keeps `running` honest, which is what toggleMetronome reads its button back from.
     if (!ctx || !this.volumeNode) return;
+    if (!this.indicatorBuffer || !this.crochetBuffer) void this.loadBuffers();
     this.period = this.beatPeriod();
     this.beatIndex = 0;
     this.anchorBeat = 0;

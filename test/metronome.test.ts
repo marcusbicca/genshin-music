@@ -12,7 +12,7 @@
 // sources that record their start/stop/disconnect calls with arguments. What is under test is
 // WHERE ON THE AUDIO CLOCK each beat is placed and what happens to the beats that have been
 // placed there but have not sounded yet; no DSP is involved.
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vite-plus/test'
 import {Metronome} from '../src/lib/audio/Metronome'
 
 type Call = { method: string, args: unknown[] }
@@ -632,5 +632,55 @@ describe('the metronome scheduler bookkeeping', () => {
         // and call stop() on a source that has already ended.
         h.metronome.stop()
         expect(first.calls.some((c) => c.method === 'stop')).toBe(false)
+    })
+})
+
+describe('the clicks', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    // iOS gave a context whose sample rate was 0, on which every buffer is refused.
+    function clicks() {
+        const {context, created} = fakeContext()
+        const {intervals, timer} = fakeTimer()
+        const state = {decodes: false}
+        const decoded = {duration: 0.1} as unknown as AudioBuffer
+        const audio = Object.assign(context, {
+            sampleRate: 0,
+            destination: {},
+            createBuffer: () => {
+                throw new Error('Length must be at least 1.')
+            },
+            decodeAudioData: async (_data: ArrayBuffer, done: (buffer: AudioBuffer) => void) => {
+                if (!state.decodes) throw new Error('Decoding failed')
+                done(decoded)
+            },
+        })
+        vi.stubGlobal('fetch', async () => ({arrayBuffer: async () => new ArrayBuffer(8)}))
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const metronome = new Metronome(240, timer)
+        metronome.init(audio as unknown as AudioContext)
+        return {metronome, state, decoded, created, intervals, context}
+    }
+
+    it('are asked for again at the next start when the context could not decode them', async () => {
+        const {metronome, state, decoded} = clicks()
+        await metronome.loadBuffers()
+        expect(metronome.indicatorBuffer).toBeNull()
+        state.decodes = true
+        metronome.start()
+        await vi.waitFor(() => expect(metronome.indicatorBuffer).toBe(decoded))
+        expect(metronome.crochetBuffer).toBe(decoded)
+        metronome.stop()
+    })
+
+    it('stay as they were when a load for another context fails', async () => {
+        const {metronome, state, decoded, context} = clicks()
+        state.decodes = true
+        await metronome.loadBuffers()
+        state.decodes = false
+        metronome.init(context as unknown as AudioContext)
+        await metronome.loadBuffers()
+        expect(metronome.indicatorBuffer).toBe(decoded)
+        expect(metronome.crochetBuffer).toBe(decoded)
     })
 })

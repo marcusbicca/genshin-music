@@ -227,7 +227,8 @@ export type GameJson = {
   display: {
     name: string;
     company: { name: string; shortName: string };
-    transferOrigins: string[];
+    /** Where the App used to live, with no slash at the end: the transfer page says how to bring songs from there. */
+    oldAddress: string;
   };
 
   meta: {
@@ -244,7 +245,6 @@ export type GameJson = {
      */
     canonicalOrigin: string;
     themeColor: string;
-    analytics: { tagId: string; configId: string };
     updateChannelKey: StorageId;
   };
 
@@ -331,10 +331,6 @@ export type GameJson = {
   features: {
     hasNoteFrame: boolean;
     legacySheetExport: boolean;
-  };
-
-  i18n: {
-    updateMessage: string;
-    overrides?: Record<string, string>;
+    feedback: boolean;
   };
 };

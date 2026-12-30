@@ -3,7 +3,7 @@
   import type { CustomTrack, PlannedExtraLayer } from './midiTrackRoster';
   import { ThemeProvider } from '$core/theme/ThemeProvider.svelte';
   import { t, tInstrument } from '$i18n/binding.svelte';
-  import Select from '$cmp/inputs/Select.svelte';
+  import AppSelect from '$cmp/inputs/AppSelect.svelte';
   import AppButton from '$cmp/inputs/AppButton.svelte';
   import IconMinus from '~icons/fa6-solid/minus';
   import IconPlus from '~icons/fa6-solid/plus';
@@ -26,6 +26,8 @@
     onChangeInScope,
     focused = false,
     onFocus,
+    open = $bindable(false),
+    isCurrentLayer = false,
   }: {
     data: CustomTrack;
     index: number;
@@ -40,6 +42,10 @@
     /** This row's track is the one selected in the composer behind the importer. */
     focused?: boolean;
     onFocus?: (index: number) => void;
+    /** Whether the row's settings are showing. MidiParser binds it: the composer marks the layer. */
+    open?: boolean;
+    /** This track is the layer the composer has selected: its row wears the "Selected" badge. */
+    isCurrentLayer?: boolean;
   } = $props();
 
   const VOLUME_PRESETS = [0, 25, 50, 75, 100];
@@ -74,7 +80,6 @@
   const foldStats = (layer: PlannedExtraLayer) =>
     layer.options.find((option) => option.key === data.layerMerges?.[layer.key])?.stats;
 
-  let dataShown = $state(false);
   const background = $derived(
     `background-color:${ThemeProvider.layer('menu_background', 0.15).toString()}`
   );
@@ -88,7 +93,7 @@
   }
 </script>
 
-<Column class={['midi-track-column', dataShown && 'midi-track-open']}>
+<Column class={['midi-track-column', open && 'midi-track-open']}>
   <div class="midi-track-wrapper" style={background}>
     <div class="midi-track-center">
       <input
@@ -116,13 +121,20 @@
           {t('composer:midi_parser.extra_layers', { n: `${data.extraLayers}` })}
         </span>
       {/if}
+      <!-- On EVERY row, hidden where it does not apply: each row keeps the badge's room, so the
+           badge going from one row to another never moves a name or rewraps a row, at any width. -->
+      <span class={['midi-track-current', !isCurrentLayer && 'midi-track-current-hidden']}>
+        {t('composer:midi_parser.selected_layer')}
+      </span>
     </div>
-    <div class="midi-track-center">
+    <div class="midi-track-center midi-track-controls">
       <InstrumentSelect
         onChange={(name) =>
           changeInScope((track) => ({ instrument: track.instrument.withInstrument(name) }))}
         selected={data.instrument.name}
-        style="margin-left:0.2rem;padding-right:1.5rem"
+        label={t('common:instrument')}
+        surface="composer.midi-track-instrument"
+        style="margin-left:0.2rem;width:auto;min-width:7rem"
       />
       <!-- This svg is a mouse-only click target (no keyboard equivalent) - an accepted
                  a11y gap, not wrapped in a button. -->
@@ -136,9 +148,9 @@
         height="22"
         width="22"
         xmlns="http://www.w3.org/2000/svg"
-        style="color:{dataShown ? 'var(--secondary)' : 'var(--primary)'}"
+        style="color:{open ? 'var(--secondary)' : 'var(--primary)'}"
         cursor="pointer"
-        onclick={() => (dataShown = !dataShown)}
+        onclick={() => (open = !open)}
         ><path
           d="M487.4 315.7l-42.6-24.6c4.3-23.2 4.3-47 0-70.2l42.6-24.6c4.9-2.8 7.1-8.6 5.5-14-11.1-35.6-30-67.8-54.7-94.6-3.8-4.1-10-5.1-14.8-2.3L380.8 110c-17.9-15.4-38.5-27.3-60.8-35.1V25.8c0-5.6-3.9-10.5-9.4-11.7-36.7-8.2-74.3-7.8-109.2 0-5.5 1.2-9.4 6.1-9.4 11.7V75c-22.2 7.9-42.8 19.8-60.8 35.1L88.7 85.5c-4.9-2.8-11-1.9-14.8 2.3-24.7 26.7-43.6 58.9-54.7 94.6-1.7 5.4.6 11.2 5.5 14L67.3 221c-4.3 23.2-4.3 47 0 70.2l-42.6 24.6c-4.9 2.8-7.1 8.6-5.5 14 11.1 35.6 30 67.8 54.7 94.6 3.8 4.1 10 5.1 14.8 2.3l42.6-24.6c17.9 15.4 38.5 27.3 60.8 35.1v49.2c0 5.6 3.9 10.5 9.4 11.7 36.7 8.2 74.3 7.8 109.2 0 5.5-1.2 9.4-6.1 9.4-11.7v-49.2c22.2-7.9 42.8-19.8 60.8-35.1l42.6 24.6c4.9 2.8 11 1.9 14.8-2.3 24.7-26.7 43.6-58.9 54.7-94.6 1.5-5.5-.7-11.3-5.6-14.1zM256 336c-44.1 0-80-35.9-80-80s35.9-80 80-80 80 35.9 80 80-35.9 80-80 80z"
         /></svg
@@ -148,7 +160,7 @@
   <Column
     padding="0.4rem"
     gap="0.4rem"
-    style="display:{dataShown ? 'flex' : 'none'};border-top:solid 0.1rem var(--secondary)"
+    style="display:{open ? 'flex' : 'none'};border-top:solid 0.1rem var(--secondary)"
   >
     <Row align="center" justify="between">
       <div class={hasTooltip(true)}>
@@ -186,29 +198,32 @@
       <div>{t('common:pitch')}</div>
       <PitchSelect
         style="width:8rem"
-        selected={data.instrument.pitch as Pitch}
+        selected={data.instrument.pitch as Pitch | ''}
+        unsetLabel="{t('instrument_settings:use_song_pitch')} ({songPitch})"
+        label={t('common:pitch')}
+        surface="composer.midi-track-pitch"
         onChange={(pitch) =>
           onChange(index, { instrument: data.instrument.clone().set({ pitch }) })}
-      >
-        <option value="">
-          {t('instrument_settings:use_song_pitch')} ({songPitch})
-        </option>
-      </PitchSelect>
+      />
     </Row>
     <Row align="center" justify="between">
       <div>{t('instrument_settings:volume_applies_to')}</div>
-      <Select
+      <AppSelect
         style="width:12rem"
         value={scope}
-        onchange={(e) => onScopeChange?.(e.currentTarget.value as 'track' | 'instrument')}
-      >
-        <option value="track">{t('composer:midi_parser.scope_track')}</option>
-        <option value="instrument">
-          {t('composer:midi_parser.scope_instrument', {
-            name: tInstrument(data.instrument.name),
-          })}
-        </option>
-      </Select>
+        options={[
+          { value: 'track' as const, label: t('composer:midi_parser.scope_track') },
+          {
+            value: 'instrument' as const,
+            label: t('composer:midi_parser.scope_instrument', {
+              name: tInstrument(data.instrument.name),
+            }),
+          },
+        ]}
+        label={t('instrument_settings:volume_applies_to')}
+        surface="composer.midi-track-scope"
+        onChange={(value) => onScopeChange?.(value)}
+      />
     </Row>
     <Row align="center" justify="between">
       <div>{t('instrument_settings:volume')}</div>
@@ -254,21 +269,24 @@
                 {t('composer:midi_parser.extra_layer_notes', { n: `${layer.notes}` })}
               </span>
             </div>
-            <Select
+            <AppSelect
               style="width:17rem;max-width:60vw"
               value={data.layerMerges?.[layer.key] ?? ''}
-              onchange={(e) => foldLayer(layer, e.currentTarget.value)}
-            >
-              <option value="">{t('composer:midi_parser.extra_layer_keep')}</option>
-              {#each layer.options as option (option.key)}
-                <option value={option.key}>
-                  {t('instrument_settings:fit_merge', { name: layerLabel(option) })}{option.key ===
-                  layer.suggested
-                    ? ` - ${t('instrument_settings:fit_suggested')}`
-                    : ''}
-                </option>
-              {/each}
-            </Select>
+              options={[
+                { value: '', label: t('composer:midi_parser.extra_layer_keep') },
+                ...layer.options.map((option) => ({
+                  value: option.key,
+                  label: `${t('instrument_settings:fit_merge', { name: layerLabel(option) })}${
+                    option.key === layer.suggested
+                      ? ` - ${t('instrument_settings:fit_suggested')}`
+                      : ''
+                  }`,
+                })),
+              ]}
+              label={layerLabel(layer)}
+              surface="composer.midi-track-fold"
+              onChange={(into) => foldLayer(layer, into)}
+            />
           </Row>
           {#if foldStats(layer)}
             {@const stats = foldStats(layer)}
@@ -399,8 +417,31 @@
   }
 
   /* :global() on the wildcard half only - it has to reach elements rendered by the child
-     components inside the row (InstrumentSelect), which carry no scoping class from this file. */
-  .midi-track-center :global(*:not(:last-child)) {
+     components inside the row (InstrumentSelect), which carry no scoping class from this file.
+     The row's own items only: InstrumentSelect's list and the words inside it are not spaced.
+     The controls' group only, as it always applied: in the name's group the checkbox used to be
+     the last element, and spacing it now that the badge follows would move every name. */
+  .midi-track-controls > :global(*:not(:last-child)) {
     margin-right: 0.5rem;
+  }
+
+  /* THE COMPOSER'S SELECTED LAYER, in the colours of its row in the layer list, as a badge. */
+  .midi-track-current {
+    flex-shrink: 0;
+    margin-left: 0.3rem;
+    padding: 0.05rem 0.5rem;
+    border-radius: 1rem;
+    /* the importer's own line colour, which sets the light badge off the light row behind it */
+    border: solid 1px var(--secondary);
+    background-color: var(--composer-main-layer);
+    color: var(--composer-main-layer-text);
+    /* beats MidiParser's `.floating-midi *` size, one class against this rule's two */
+    font-size: 0.7rem;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+
+  .midi-track-current-hidden {
+    visibility: hidden;
   }
 </style>

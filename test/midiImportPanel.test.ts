@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 const midiParser = readFileSync(
   'src/lib/components/pages/Composer/MidiParser/MidiParser.svelte',
@@ -35,8 +35,8 @@ describe('MIDI import panel policies', () => {
 
   it('offers a per-track Basepoint override with the song-pitch fallback', () => {
     expect(trackInfo).toContain("t('common:pitch')");
-    expect(trackInfo).toContain('selected={data.instrument.pitch as Pitch}');
-    expect(trackInfo).toContain('<option value="">');
+    expect(trackInfo).toContain("selected={data.instrument.pitch as Pitch | ''}");
+    expect(trackInfo).toContain('unsetLabel=');
     expect(trackInfo).toContain("t('instrument_settings:use_song_pitch')");
     expect(trackInfo).toContain("data.instrument.clone().set({ pitch })");
   });
@@ -61,9 +61,11 @@ describe('MIDI import instrument swaps', () => {
     expect(apply.slice(0, apply.indexOf('return true'))).toContain('fitTrack(track)');
     //...and every edit path converts only after the update (and its re-fit) has been applied
     const edit = midiParser.slice(midiParser.indexOf('function editTrack'));
-    expect(edit.indexOf('applyTrackUpdate(index, update)')).toBeLessThan(edit.indexOf('convertMidi()'));
+    expect(edit.indexOf('applyTrackUpdate(index, update)')).toBeLessThan(
+      edit.indexOf('requestConversion()')
+    );
     const scoped = midiParser.slice(midiParser.indexOf('function editTracksInScope'));
-    expect(scoped.indexOf('applyTrackUpdate(')).toBeLessThan(scoped.indexOf('convertMidi()'));
+    expect(scoped.indexOf('applyTrackUpdate(')).toBeLessThan(scoped.indexOf('requestConversion()'));
   });
 });
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { base } from '$app/paths';
   import { page } from '$app/state';
+  import { game } from '$game';
   import { IS_BETA } from '$lib/env';
   import { CANONICAL_ORIGIN, NOINDEX_PATHS } from '$lib/seo';
-  import { appPathname } from '$lib/utils/appPathname';
+  import { appPathname, gameAsset } from '$lib/utils/appPathname';
 
   // One canonical per page, which is why it lives here and not in PageMetadata: several
   // routes mount more than one of those on purpose (routes/theme/+page.svelte), and Svelte
@@ -13,15 +13,23 @@
   // subpath builds and the beta; all of them name the game's own canonical origin so the
   // copies consolidate onto it instead of competing. appPathname drops the base, which is
   // exactly the part that differs between those builds.
-  let canonicalUrl = $derived(`${CANONICAL_ORIGIN}${appPathname(page.url.pathname)}`);
+  //
+  // A page both games' Apps serve that belongs to one of them, a song of the Song Library, names
+  // that App's origin instead (its load's `inSearch`, ADR-0032): the path is the same on both.
+  let path = $derived(appPathname(page.url.pathname));
+  let canonicalUrl = $derived(`${page.data.inSearch?.canonicalOrigin ?? CANONICAL_ORIGIN}${path}`);
+  // og:url stays this App's own even then: a platform may open a shared link at it, and the
+  // person shared the song as this App shows it.
+  let ownUrl = $derived(`${CANONICAL_ORIGIN}${path}`);
 
   // The beta keeps every page out of the index, links included. On the real site only the
   // utility pages are, and their links still count: NOINDEX_PATHS is the same list the sitemap
-  // leaves out, so the two can never disagree about which pages are content.
+  // leaves out, so the two can never disagree about which pages are content. A page whose load
+  // found nothing of this game to show says so itself (`inSearch`).
   let robots = $derived(
     IS_BETA
       ? 'noindex, nofollow'
-      : NOINDEX_PATHS.has(appPathname(page.url.pathname))
+      : NOINDEX_PATHS.has(path) || page.data.inSearch?.noindex
         ? 'noindex'
         : null
   );
@@ -53,13 +61,13 @@
 
 <svelte:head>
   <link rel="canonical" href={canonicalUrl} />
-  <meta property="og:url" content={canonicalUrl} />
-  <link rel="manifest" href="{base}/manifest.json" />
-  <link rel="apple-touch-icon" href="{base}/logo192.png" />
+  <meta property="og:url" content={ownUrl} />
+  <link rel="manifest" href={gameAsset('manifest.json')} />
+  <link rel="apple-touch-icon" href={gameAsset('apple-touch-icon.png')} />
   {#if robots}
     <meta name="robots" content={robots} />
   {/if}
   <!-- This is the SECOND theme-color meta in document order (see header) -
          the dynamic FIRST one comes from ThemeVars.svelte. -->
-  <meta name="theme-color" content="#63aea7" />
+  <meta name="theme-color" content={game.meta.themeColor} />
 </svelte:head>

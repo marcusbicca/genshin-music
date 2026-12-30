@@ -1,8 +1,13 @@
 # dependencies
 /node_modules
+# a workspace package's own, which holds its test runner's cache
+/packages/*/node_modules
 
 # sveltekit
 /.svelte-kit
+
+# wrangler's local state (wrangler dev, the development server's platform proxy)
+/.wrangler
 
 # production
 /build
@@ -16,6 +21,9 @@
 /static/robots.txt
 /static/manifest.json
 /static/manifestData
+/static/apple-touch-icon.png
+/static/apple-touch-icon-precomposed.png
+/static/.well-known
 # per-game audio overlay (ADR-0003: samples live in src/lib/games/<id>/instruments/,
 # copied to the URL-locked paths by scripts/gameStatic.js)
 /static/assets/audio/genshin
@@ -23,6 +31,7 @@
 
 # testing
 /coverage
+/.vitest
 
 # misc
 .DS_Store
@@ -32,7 +41,14 @@
 npm-debug.log*
 .idea
 build-stats.html
+# the builds' source maps that scripts/readStack.js fetched
+/.cache/maps/
 
 # local leftovers of deleted trees (still on disk, never re-track)
 /src-tauri/
 /.claude/
+# wizspec agent-workflows skills (installed via `npx skills add`; the canonical copies
+# live in .agents/ and agent/, and skills-lock.json pins their commit)
+/.agents/
+/agent/
+/skills-lock.json
