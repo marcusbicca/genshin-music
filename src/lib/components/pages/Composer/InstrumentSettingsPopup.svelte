@@ -322,6 +322,14 @@
   /** The scope choices worth offering: a scope that reaches only this layer is left out. */
   const swapOptions = $derived([
     { value: 'layer' as const, label: t('instrument_settings:swap_scope_layer') },
+    ...(groupTargets.length > 1
+      ? [
+          {
+            value: 'group' as const,
+            label: t('instrument_settings:swap_scope_group', { n: groupTargets.length }),
+          },
+        ]
+      : []),
     ...(instrumentTargets.length > 1
       ? [
           {
@@ -333,23 +341,14 @@
           },
         ]
       : []),
-    ...(groupTargets.length > 1
-      ? [
-          {
-            value: 'group' as const,
-            label: t('instrument_settings:swap_scope_group', {
-              name: groupLabel,
-              n: groupTargets.length,
-            }),
-          },
-        ]
-      : []),
   ]);
+  /** The scope in force: one this layer no longer offers falls back to this layer alone. */
+  const shownSwapScope = $derived(
+    swapOptions.some((option) => option.value === swapScope) ? swapScope : 'layer'
+  );
 
   function changeInstrument(name: InstrumentName) {
-    //a scope this layer no longer offers (another layer, a changed roster) falls back to it alone
-    const offered = swapOptions.some((option) => option.value === swapScope);
-    if (!offered || swapTargets.length <= 1 || !onChangeMany) {
+    if (shownSwapScope === 'layer' || swapTargets.length <= 1 || !onChangeMany) {
       return onChange(instrument.withInstrument(name));
     }
     onChangeMany(swapTargets, (layer) => layer.withInstrument(name));
@@ -467,6 +466,29 @@
           {@render sectionHeader('sound', t('instrument_settings:section_sound'))}
           {#if openSections.sound}
             <div class="settings-section-content" transition:slide={sectionSlide()}>
+              <!-- WHICH LAYERS AN INSTRUMENT SWAP REACHES, first in the section so the scope is
+                   picked before the instrument; a choice that reaches only this layer is left out -->
+              {#if swapOptions.length > 1}
+                <div
+                  class="settings-swap-scope"
+                  role="group"
+                  aria-label={t('instrument_settings:swap_applies_to')}
+                >
+                  <span>{t('instrument_settings:swap_applies_to')}</span>
+                  <div class="settings-segments" style="--segments:{swapOptions.length}">
+                    {#each swapOptions as option (option.value)}
+                      <AppButton
+                        class="settings-segment"
+                        toggled={shownSwapScope === option.value}
+                        {disabled}
+                        onclick={() => (swapScope = option.value)}
+                      >
+                        {option.label}
+                      </AppButton>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
               <div class="settings-row">
                 <span id="{uid}-instrument">{t('common:instrument')}</span>
                 <InstrumentSelect
@@ -478,22 +500,6 @@
                   onChange={changeInstrument}
                 />
               </div>
-              {#if swapOptions.length > 1}
-                <div class="settings-row">
-                  <span id="{uid}-swap-scope">{t('instrument_settings:swap_applies_to')}</span>
-                  <AppSelect
-                    style="width:var(--settings-control-width)"
-                    value={swapOptions.some((option) => option.value === swapScope)
-                      ? swapScope
-                      : 'layer'}
-                    options={swapOptions}
-                    {disabled}
-                    labelledby="{uid}-swap-scope"
-                    surface="composer.layer-swap-scope"
-                    onChange={(scope) => (swapScope = scope)}
-                  />
-                </div>
-              {/if}
               <div class="settings-row">
                 <span id="{uid}-pitch">{t('common:pitch')}</span>
                 <PitchSelect
@@ -1113,6 +1119,26 @@
     padding: 0;
     flex-shrink: 0;
     border-radius: 2rem;
+  }
+
+  .settings-swap-scope {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .settings-segments {
+    display: grid;
+    grid-template-columns: repeat(var(--segments), 1fr);
+    gap: 0.3rem;
+  }
+
+  .floating-instrument-settings :global(.settings-segment) {
+    min-width: 0;
+    padding: 0.35rem 0.3rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    white-space: normal;
   }
 
   .settings-pair {
