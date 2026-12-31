@@ -894,6 +894,8 @@
       "section_until_description": "Importa várias seções seguidas como uma música só, para quando a detecção separou um interlúdio ou uma ponte da música a que pertence. O andamento e a escala vêm da primeira.",
       "auxiliary_layers": "Layers extras para as notas que não cabem",
       "auxiliary_layers_description": "Cada track fica com uma layer principal na escala que encaixa mais notas. As notas que ela não toca (acidentes, ou notas fora do alcance) vão para layers extras do mesmo instrumento em outras escalas - sempre a escala que pega mais notas, para criar o mínimo de layers - ou para um instrumento que continua o alcance dele (o Piano continua no Piano de Inverno).",
+      "one_scale": "Uma escala para a música toda",
+      "one_scale_description": "Todos os layers usam a escala que contém mais notas da música, então uma frase fica nas mesmas teclas em qualquer layer e a música cabe numa tela só. Notas fora das 15 teclas mudam de oitava em frases inteiras em vez de mudar de escala; layers extras só continuam a extensão (Piano para Winter Piano).",
       "phrase_octaves": "Mudar frases inteiras de oitava",
       "phrase_octaves_description": "Quando parte de uma track fica fora do alcance do instrumento, a frase inteira (as notas até uma pausa de uma semínima) sobe ou desce uma oitava, para a melodia nunca pular de oitava no meio da frase.",
       "fold_missing": "Notas sem tecla ao unir",

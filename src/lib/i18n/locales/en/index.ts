@@ -1143,6 +1143,9 @@ export const i18n_en = {
       auxiliary_layers: 'Extra layers for notes that do not fit',
       auxiliary_layers_description:
         "Each track keeps one main layer on the scale that fits the most notes. Notes it can't play (accidentals, or notes past its range) go to extra layers of the same instrument on other scales - always the scale that takes the most notes, so as few layers as possible are added - or to an instrument that continues its range (Piano continues into Winter Piano).",
+      one_scale: 'One scale for the whole song',
+      one_scale_description:
+        'Every layer uses the scale that holds the most notes of the song, so a phrase stays on the same buttons whichever layer plays it, and the song fits one screen. Notes past the 15 buttons move by whole phrases between octaves instead of changing scale; extra layers only continue the range (Piano into Winter Piano).',
       phrase_octaves: 'Move whole phrases between octaves',
       phrase_octaves_description:
         "When part of a track is out of the instrument's range, the whole phrase (notes up to a rest of a quarter note) moves up or down an octave, so a melody never jumps octave in the middle of a phrase.",

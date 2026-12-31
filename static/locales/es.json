@@ -877,6 +877,8 @@
       "section_until_description": "Importa varias secciones seguidas como una sola canción, por si la detección separó un interludio o un puente de su canción. El tempo y el tono vienen de la primera.",
       "auxiliary_layers": "Capas extra para notas que no caben",
       "auxiliary_layers_description": "Cada pista mantiene una capa principal en la escala que acoge más notas. Las notas que no puede tocar (alteraciones o notas fuera de su rango) van a capas extra del mismo instrumento en otras escalas, siempre la escala que acoge más notas para añadir el menor número de capas, o a un instrumento que continúa su rango (el Piano continúa en el Winter Piano).",
+      "one_scale": "Una escala para toda la canción",
+      "one_scale_description": "Todas las capas usan la escala que contiene más notas de la canción, así una frase queda en los mismos botones en cualquier capa y la canción cabe en una sola pantalla. Las notas fuera de los 15 botones cambian de octava por frases enteras en lugar de cambiar de escala; las capas extra solo continúan el rango (Piano a Winter Piano).",
       "phrase_octaves": "Mover frases enteras entre octavas",
       "phrase_octaves_description": "Cuando parte de una pista queda fuera del rango del instrumento, toda la frase (las notas hasta un silencio de una negra) sube o baja una octava, para que una melodía nunca cambie de octava a mitad de frase.",
       "fold_missing": "Notas sin tecla al fusionar",

@@ -16,6 +16,9 @@
     midiNoteSurvivesOnLayer,
     suggestOffset,
     suggestTrackFit,
+    suggestSongScale,
+    suggestOctaveOnScale,
+    countOffScale,
     type MidiImportTrack,
   } from '$core/Songs/midiImport';
   import {
@@ -124,6 +127,8 @@
   let fitPolicy = $state<MissingKeyPolicy>('keep');
   //out-of-range passages move by whole octaves as phrases, never note by note
   let phraseOctaves = $state(true);
+  //every layer on the song's scale (suggestSongScale): range is fitted by octaves, not by scale
+  let oneScale = $state(false);
   let warnedOfExperimental = false;
   // Parsing audio/video can outlive this import session by several seconds. A closed importer must
   // never install that stale result over the song after the lock has gone (or over a newer import).
@@ -416,7 +421,20 @@
     if (notes.length === 0) return null;
     //a mapped drum track is placed key by key; there is no scale or octave to fit
     if (isMappedPercussion(track)) return null;
-    const fit = suggestTrackFit(notes, track.instrument.name, pitch, track.maxScaling, PITCHES);
+    //one scale for the song: only the octave is the track's own, the scale is the song's, and the
+    //octave counts what a range extension (Winter Piano) will take on that same scale
+    const fit = oneScale
+      ? (() => {
+          const name = track.instrument.name;
+          const octave = suggestOctaveOnScale(notes, [name, ...rangeExtensionsOf(name)], pitch);
+          return {
+            pitch,
+            localOffset: octave.localOffset,
+            accidentals: countOffScale(notes, pitch, PITCHES),
+            stranded: octave.unplayable,
+          };
+        })()
+      : suggestTrackFit(notes, track.instrument.name, pitch, track.maxScaling, PITCHES);
     track.instrument = track.instrument
       .clone()
       .set({ pitch: fit.pitch === pitch ? '' : fit.pitch });
@@ -425,6 +443,14 @@
   }
 
   function autoFitTracks(announce = true) {
+    if (oneScale) {
+      const selected = tracks.filter((track) => track.selected && !isMappedPercussion(track));
+      pitch = suggestSongScale(
+        selected.map((track) => trackNotes(track)),
+        pitch,
+        PITCHES
+      ).pitch;
+    }
     let stranded = 0;
     let accidentalCount = 0;
     for (const track of tracks) {
@@ -712,7 +738,9 @@
         instrumentName: name,
         pitch: mainPitch,
         localOffset,
-        pitches: PITCHES,
+        //one scale for the song: extra layers only continue the range (Winter Piano), so no note
+        //moves to other buttons; an accidental stays on the main layer (the accidentals toggle)
+        pitches: oneScale ? [mainPitch] : PITCHES,
         extensions,
         maxAuxiliaryLayers: budget,
       });
@@ -806,6 +834,12 @@
   function toggleAuxiliaryLayers() {
     auxiliaryLayers = !auxiliaryLayers;
     if (tracks.length > 0) requestConversion();
+  }
+
+  function toggleOneScale() {
+    oneScale = !oneScale;
+    //the scales the tracks were given are what changes, so the fit runs again
+    if (tracks.length > 0) autoFitTracks(false);
   }
 
   function togglePhraseOctaves() {
@@ -918,6 +952,8 @@
 
   function changePitch(value: Pitch) {
     pitch = value;
+    //one scale for the song: the tracks follow the scale picked here, each at its best octave
+    if (oneScale) for (const track of tracks) fitTrack(track);
     //the Basepoint is an input to the CONVERSION now, not just a playback label the composer
     //keeps beside it: re-run so the preview the user is looking at is the song they would load
     if (tracks.length > 0) requestConversion();
@@ -1104,6 +1140,15 @@
             onchange={toggleKeepDurations}
             styleOuter={midiInputsStyle}
           />
+        </Row>
+        <Row justify="between" align="center">
+          <div class="row flex-centered" style="gap: 0.5rem">
+            <span>{t('composer:midi_parser.one_scale')}:</span>
+            <HelpTooltip position="left" buttonStyle="width:1.2rem;height:1.2rem">
+              {t('composer:midi_parser.one_scale_description')}
+            </HelpTooltip>
+          </div>
+          <Switch checked={oneScale} onchange={toggleOneScale} styleOuter={midiInputsStyle} />
         </Row>
         <Row justify="between" align="center">
           <div class="row flex-centered" style="gap: 0.5rem">

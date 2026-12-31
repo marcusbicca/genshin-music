@@ -316,6 +316,66 @@ export function suggestTrackFit(
     return {pitch: best.pitch, localOffset: best.localOffset, accidentals: best.accidentals, stranded: best.stranded}
 }
 
+/** Semitones of a major scale above its root: what a Sky layer's 15 buttons play at a Basepoint. */
+const MAJOR_SCALE_STEPS = [0, 2, 4, 5, 7, 9, 11]
+
+/** Notes whose pitch class is outside the major scale rooted at `pitch` (they need an accidental). */
+export function countOffScale(notes: readonly {midi: number}[], pitch: Pitch, pitches: readonly Pitch[]): number {
+    const root = pitches.indexOf(pitch)
+    let off = 0
+    for (const note of notes) {
+        if (!MAJOR_SCALE_STEPS.includes((((note.midi - root) % 12) + 12) % 12)) off++
+    }
+    return off
+}
+
+/**
+ * ONE SCALE FOR THE WHOLE SONG: the Basepoint whose major scale holds the most notes of every
+ * selected track together. For a player every layer is the same 15 buttons, so one scale keeps a
+ * phrase on the same buttons whichever layer plays it - where suggestTrackFit, judging each track
+ * alone, lets the track's RANGE pick the root (a melody from E to E lands on E major even when the
+ * song is in A) and the song ends up spread over several scales. Range is then fitted by octaves
+ * (suggestTrackFit restricted to this one pitch, and the phrase folding), not by changing scale.
+ * Ties keep `preferred` (the file's key), then the earlier pitch in `pitches`.
+ */
+export function suggestSongScale(
+    tracks: readonly (readonly {midi: number}[])[],
+    preferred: Pitch,
+    pitches: readonly Pitch[]
+): {pitch: Pitch; offScale: number} {
+    const all = tracks.flat()
+    let best = {pitch: preferred, offScale: countOffScale(all, preferred, pitches)}
+    for (const pitch of pitches) {
+        const offScale = countOffScale(all, pitch, pitches)
+        if (offScale < best.offScale) best = {pitch, offScale}
+    }
+    return best
+}
+
+/**
+ * ONE SCALE: the whole-octave offset that puts the most notes of a track on its instrument OR on an
+ * instrument that continues its range (Piano into Winter Piano), all at the one song scale. The
+ * extension counts here because the planner will hand it those notes on a layer of the same scale:
+ * judged on the track's own instrument alone, a piano part one octave too high for it lost its top
+ * to the window's edge rather than giving it to Winter Piano. Ties: the smallest move.
+ */
+export function suggestOctaveOnScale(
+    notes: readonly {midi: number}[],
+    instruments: readonly string[],
+    pitch: Pitch
+): {localOffset: number; unplayable: number} {
+    let best = {localOffset: 0, fits: -1}
+    for (const octave of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+        const localOffset = octave * 12
+        let fits = 0
+        for (const note of notes) {
+            if (instruments.some((name) => midiNoteFitsLayer(note.midi, name, pitch, localOffset))) fits++
+        }
+        if (fits > best.fits) best = {localOffset, fits}
+    }
+    return {localOffset: best.localOffset, unplayable: notes.length - Math.max(0, best.fits)}
+}
+
 /** One MIDI track's notes, with the per-track import controls the UI exposes. */
 export type MidiImportTrack = {
     /** Times and durations in SECONDS, as @tonejs/midi reports them. */

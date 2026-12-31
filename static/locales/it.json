@@ -877,6 +877,8 @@
       "section_until_description": "Importa più sezioni di fila come una sola canzone, per quando il rilevamento ha separato un intermezzo o un ponte dalla sua canzone. Tempo e intonazione vengono dalla prima.",
       "auxiliary_layers": "Livelli extra per le note che non entrano",
       "auxiliary_layers_description": "Ogni traccia tiene un livello principale sulla scala che accoglie più note. Le note che non può suonare (alterazioni o note fuori estensione) vanno in livelli extra dello stesso strumento su altre scale, sempre la scala che ne accoglie di più, così si aggiungono meno livelli possibile, oppure a uno strumento che ne continua l'estensione (il Piano continua nel Winter Piano).",
+      "one_scale": "Una scala per tutta la canzone",
+      "one_scale_description": "Tutti i livelli usano la scala che contiene più note della canzone, così una frase resta sugli stessi tasti in qualsiasi livello e la canzone sta in una sola schermata. Le note oltre i 15 tasti cambiano ottava per frasi intere invece di cambiare scala; i livelli extra continuano solo l'estensione (Piano nel Winter Piano).",
       "phrase_octaves": "Sposta frasi intere tra le ottave",
       "phrase_octaves_description": "Quando una parte di una traccia esce dall'estensione dello strumento, l'intera frase (le note fino a una pausa di un quarto) sale o scende di un'ottava, così una melodia non cambia mai ottava a metà frase.",
       "fold_missing": "Note senza tasto nella fusione",

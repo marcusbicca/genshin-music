@@ -873,6 +873,8 @@
       "section_until_description": "Art arda birkaç bölümü tek şarkı olarak içe aktarır; algılama bir ara bölümü ya da köprüyü şarkısından ayırdığında kullanılır. Tempo ve perde ilk bölümden alınır.",
       "auxiliary_layers": "Sığmayan notalar için ek katmanlar",
       "auxiliary_layers_description": "Her parça, en çok notayı alan dizide bir ana katman tutar. Çalamadığı notalar (arızalar veya aralık dışı notalar), aynı enstrümanın başka dizilerdeki ek katmanlarına gider; en az katman eklemek için her zaman en çok notayı alan dizi seçilir. Ya da aralığını sürdüren bir enstrümana gider (Piano, Winter Piano ile devam eder).",
+      "one_scale": "Tüm şarkı için tek dizi",
+      "one_scale_description": "Tüm katmanlar şarkının en çok notasını içeren diziyi kullanır; böylece bir cümle hangi katmanda olursa olsun aynı tuşlarda kalır ve şarkı tek ekrana sığar. 15 tuşun dışındaki notalar dizi değiştirmek yerine bütün cümleler halinde oktav değiştirir; ek katmanlar yalnızca aralığı sürdürür (Piano'dan Winter Piano'ya).",
       "phrase_octaves": "Cümleleri bütün olarak oktav değiştir",
       "phrase_octaves_description": "Bir parçanın bir kısmı enstrüman aralığının dışına çıktığında, cümlenin tamamı (dörtlük bir sesse kadar olan notalar) bir oktav yukarı veya aşağı taşınır; böylece melodi cümle ortasında oktav atlamaz.",
       "fold_missing": "Birleştirmede tuşu olmayan notalar",

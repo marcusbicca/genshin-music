@@ -869,6 +869,8 @@
       "section_until_description": "Impor beberapa bagian berurutan sebagai satu lagu, untuk saat deteksi memisahkan interlude atau bridge dari lagunya. Tempo dan nada diambil dari bagian pertama.",
       "auxiliary_layers": "Lapisan tambahan untuk not yang tidak muat",
       "auxiliary_layers_description": "Tiap trek punya satu lapisan utama di tangga nada yang memuat paling banyak not. Not yang tidak bisa dimainkannya (aksidental, atau not di luar jangkauan) masuk ke lapisan tambahan dengan instrumen yang sama di tangga nada lain, selalu yang memuat paling banyak not agar lapisan yang ditambah sesedikit mungkin, atau ke instrumen yang melanjutkan jangkauannya (Piano berlanjut ke Winter Piano).",
+      "one_scale": "Satu tangga nada untuk seluruh lagu",
+      "one_scale_description": "Semua lapisan memakai tangga nada yang memuat paling banyak not lagu, jadi satu frasa tetap di tombol yang sama di lapisan mana pun dan lagu muat di satu layar. Not di luar 15 tombol pindah oktaf per frasa utuh, bukan ganti tangga nada; lapisan tambahan hanya melanjutkan jangkauan (Piano ke Winter Piano).",
       "phrase_octaves": "Pindahkan frasa utuh antar oktaf",
       "phrase_octaves_description": "Saat sebagian trek di luar jangkauan instrumen, seluruh frasa (not sampai jeda seperempat) naik atau turun satu oktaf, jadi melodi tidak pernah pindah oktaf di tengah frasa.",
       "fold_missing": "Not tanpa tombol saat digabung",
