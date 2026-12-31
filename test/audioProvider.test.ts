@@ -396,6 +396,32 @@ describe('the failure no probe can see', () => {
     }
   });
 
+  it('cycles the renderer after a background transition on Android too', async () => {
+    // Chrome on Android shows the same silent-but-running context after the background; the
+    // vendor is Chromium's, so only the Android check can arm the cycle there.
+    Object.defineProperty(navigator, 'vendor', { value: 'Google Inc.', configurable: true });
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+    );
+    try {
+      const context = fakeContext('running');
+      const provider = providerWith(context);
+      await provider.ensureRunning();
+      expect(context.suspend).not.toHaveBeenCalled();
+      provider.installLifecycleRecovery();
+
+      backgroundAndReturn();
+      await provider.recoverAudioContext();
+
+      expect(context.suspend).toHaveBeenCalledOnce();
+      expect(context.state).toBe('running');
+      provider.destroy();
+    } finally {
+      ua.mockRestore();
+      delete (navigator as { vendor?: string }).vendor;
+    }
+  });
+
   it('fades the speakers out before stopping the renderer and back in after', async () => {
     // Unfaded, suspend() cuts the output mid-waveform and resume() starts it the same way: a
     // click on every return to the tab while music plays.

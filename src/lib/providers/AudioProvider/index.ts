@@ -130,6 +130,25 @@ function isWebKit(): boolean {
   return typeof navigator !== 'undefined' && navigator.vendor === 'Apple Computer, Inc.';
 }
 
+/**
+ * Whether this is Chrome (or another browser) on Android, where the same failure shows: after a
+ * spell in the background, or when the page opens while another app holds the audio, the context
+ * can report `running` with an advancing clock and still produce no sound until the page is
+ * reopened. Reported on the Sky app on Android phones; the suspend()/resume() cycle is what
+ * reopens the output stream there too.
+ */
+function isAndroid(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } })
+    .userAgentData?.platform;
+  return platform === 'Android' || /Android/i.test(navigator.userAgent ?? '');
+}
+
+/** The engines that owe a renderer cycle after a background transition (rendererCycleDue). */
+function owesRendererCycle(): boolean {
+  return isWebKit() || isAndroid();
+}
+
 /** Wall time until a fade out scheduled now has reached the speakers, in ms. */
 function fadeHeardAfterMs(context: AudioContext): number {
   // Not every engine reports outputLatency; baseLatency is the part of it they all know.
@@ -203,8 +222,8 @@ export class AudioProviderClass {
    * The cost is a renderer stop/start on every return to the foreground, which is a short dip if
    * audio happens to be playing at that moment (restartRenderer fades around it; unfaded it was a
    * click). Worth paying against audio that stays silently dead until the app is restarted, but
-   * only where that can happen: armed on WebKit only, since every other engine would pay the dip
-   * on every tab switch for nothing.
+   * only where that can happen: armed on WebKit and Android only (owesRendererCycle), since every
+   * other engine would pay the dip on every tab switch for nothing.
    */
   private rendererCycleDue = false;
   /** Wall-clock time of the last rebuild, for REBUILD_COOLDOWN_MS. */
@@ -401,6 +420,11 @@ export class AudioProviderClass {
       // @ts-expect-error window.webkitAudioContext (legacy Safari prefix) not in Window type definitions
       this.audioContext ?? new (window.AudioContext || window.webkitAudioContext)();
     this.observeContext(this.audioContext);
+    // Android: a context that is already `running` when the page opens was not started by a
+    // press, and can be just as silently dead as one back from the background (the page opened
+    // while another app held the audio). The first walk up the ladder - the first press or play -
+    // pays one cycle for it, before anything is playing.
+    if (isAndroid() && stateOf(this.audioContext) === 'running') this.rendererCycleDue = true;
     this.installLifecycleRecovery();
     // Armed from the start, not only after an interruption: a context built here - during
     // onMount, with no user activation anywhere near it - is born suspended on iOS, and the
@@ -463,7 +487,7 @@ export class AudioProviderClass {
       // Fires on the way out too, and a hidden page is the one moment recovery must not run -
       // but it IS the moment to remember that a background transition happened at all.
       if (document.visibilityState !== 'visible') {
-        this.rendererCycleDue = isWebKit();
+        this.rendererCycleDue = owesRendererCycle();
         return;
       }
       // Set BEFORE recovering, so the probe in ensureRunning runs on this pass: coming back
@@ -483,7 +507,7 @@ export class AudioProviderClass {
       // arms the cycle; treating first load as a restore makes the first iOS gesture pay an
       // unnecessary resume -> suspend -> resume sequence.
       if (!event.persisted) return;
-      this.rendererCycleDue = isWebKit();
+      this.rendererCycleDue = owesRendererCycle();
       onForeground();
     };
     document.addEventListener('visibilitychange', onForeground);
