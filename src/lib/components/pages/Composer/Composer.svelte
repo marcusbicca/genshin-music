@@ -1128,34 +1128,35 @@
   }
 
   /**
-   * The layer panel's Merge up / Merge down: fold the selected layer's notes into its neighbour and
-   * retire the layer. Its confirm went the way removeInstrument's did (ADR-0013) - the merge is one
-   * Undo Step, notes, roster and all.
+   * The layer panel's Join > Move: fold the selected layer's notes into the layer at `target`, every
+   * note on its key, and retire the layer. Any layer, not only a neighbour (the destination is the one
+   * picked for Fit beside it). Its confirm went the way removeInstrument's did (ADR-0013) - the merge
+   * is one Undo Step, notes, roster and all.
    */
-  function mergeLayer(direction: 1 | -1) {
+  function mergeLayer(target: number) {
     if (songLocked) return;
-    const target = layer + direction;
-    if (target < 0 || target > song.instruments.length - 1) return;
-    song.mergeTrackInto(layer, target);
+    const from = layer;
+    if (target === from || target < 0 || target > song.instruments.length - 1) return;
+    song.mergeTrackInto(from, target);
     // BEFORE the funnel below: the roster shrank, so the engine list has to be re-requested for the
     // notes' new track indexes to address the right instruments. Slots whose instrument actually
     // changed settle on the synchronizer's own resync (onSynced), the same second pass an
     // instrument swap made from this panel relies on.
     syncInstruments(song);
-    // merging UP moves the selection to the destination above; merging DOWN leaves it where it is,
-    // because removing this layer slides the destination down into the index it already sits at
-    if (direction === -1) layer = target;
+    // the selection lands on the destination, whose index shifts down by one when it sat below the
+    // removed layer
+    layer = target > from ? target - 1 : target;
     // the note-edit funnel, as every path that changes what playback would sound: the ADR-0006
     // resync plus the autosave cadence
     handleAutoSave();
     emit('composer.layer.merged', {
-      detail: direction === -1 ? 'up' : 'down',
+      detail: target < from ? 'up' : 'down',
       value: song.instruments.length,
     });
   }
 
   /**
-   * The layer panel's "Fit into": fold the selected layer into the chosen one, each note moved to
+   * The layer panel's Join > Fit: fold the selected layer into the chosen one, each note moved to
    * the nearest key the destination can play (composedLayerMerge.ts). One Undo Step, like the plain
    * merge; the selection lands on the destination, whose index shifts down when it sat above.
    */

@@ -1220,12 +1220,19 @@ export const i18n_en = {
     position: 'Position',
     position_up: 'Up',
     position_down: 'Down',
-    // "Merge into: Above | Below" folds this layer into the layer above or below it
+    // the original "Merge into: Above | Below" pair, kept for upstream; the panel shows Join instead
     merge_into: 'Merge into',
-    // merging with every note moved onto a key the destination can play (layerMerge.ts)
-    fit_into: 'Fit into',
-    fit_into_description:
-      'Moves this layer into another one and removes it. Each note goes to the nearest key the other layer can play: the same note in another octave when it has it.',
+    // "Join with another layer": one destination, then Move (notes keep their keys, the sound
+    // follows the destination) or Fit (notes keep their sound, moved onto keys the destination can
+    // play; layerMerge.ts)
+    join_title: 'Join with another layer',
+    join_into: 'Destination',
+    join_move: 'Move',
+    join_move_description:
+      'Notes stay on the same keys. If the destination has another scale or instrument, the sound changes.',
+    join_fit: 'Fit',
+    join_fit_description:
+      'Each note goes to the key that plays the same sound in the destination. The key may change.',
     fit_suggested: 'suggested',
     fit_missing: 'Notes with no key there',
     fit_missing_keep: 'Keep, marked',
@@ -1233,6 +1240,7 @@ export const i18n_en = {
     fit_missing_drop: 'Delete',
     fit_stats:
       '{{kept}} stay, {{octave}} change octave, {{pitch}} have no key there, {{merged}} disappear into the same note already there',
+    // the importer's per-track merge pick (TrackInfo.svelte)
     fit_merge: 'Fit into {{name}}',
     // notes the layer cannot sound: drawn dimmed with a sharp/flat hint
     stranded_count: '{{n}} notes this layer cannot play',

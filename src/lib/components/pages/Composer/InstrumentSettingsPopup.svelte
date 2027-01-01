@@ -102,8 +102,7 @@
   import IconCrosshairs from '~icons/fa6-solid/crosshairs';
   import IconArrowUp from '~icons/fa6-solid/arrow-up';
   import IconArrowDown from '~icons/fa6-solid/arrow-down';
-  import IconArrowsUpToLine from '~icons/fa6-solid/arrows-up-to-line';
-  import IconArrowsDownToLine from '~icons/fa6-solid/arrows-down-to-line';
+  import IconArrowsUpDown from '~icons/fa6-solid/arrows-up-down';
   import IconTrash from '~icons/fa6-solid/trash';
   import IconMinus from '~icons/fa6-solid/minus';
   import IconPlus from '~icons/fa6-solid/plus';
@@ -144,7 +143,11 @@
      */
     onChangeMany?: (indices: number[], change: (layer: InstrumentData) => InstrumentData) => void;
     onChangePosition: (direction: 1 | -1) => void;
-    onMerge: (direction: 1 | -1) => void;
+    /**
+     * Fold this layer into the layer at `into`, every note on its key (ComposedSong.mergeTrackInto
+     * with no remap). Any layer, not only a neighbour: the destination is the one picked for Fit.
+     */
+    onMerge: (into: number) => void;
     /**
      * Where this layer could be FOLDED with its notes moved onto keys the destination can play
      * (composedLayerMerge.ts), its own group first, and the suggested destination. Called when the
@@ -778,89 +781,90 @@
                   </AppButton>
                 </div>
               </div>
-              <div
-                class="settings-row"
-                role="group"
-                aria-label={t('instrument_settings:merge_into')}
-              >
-                <span>{t('instrument_settings:merge_into')}</span>
-                <div class="settings-pair">
-                  <AppButton
-                    onclick={() => onMerge(-1)}
-                    disabled={disabled || currentLayer === 0}
-                    class="settings-arrange-button flex-centered"
-                  >
-                    <IconArrowsUpToLine />
-                    {t('instrument_settings:merge_above')}
-                  </AppButton>
-                  <AppButton
-                    onclick={() => onMerge(1)}
-                    disabled={disabled || currentLayer === instruments.length - 1}
-                    class="settings-arrange-button flex-centered"
-                  >
-                    <IconArrowsDownToLine />
-                    {t('instrument_settings:merge_below')}
-                  </AppButton>
-                </div>
-              </div>
               {#if fit && fitSelected}
-                <!-- MERGE WITH FITTING: unlike the pair above, every note moves to a key the
-                     destination can PLAY (the same note an octave away when it has one), so a layer
-                     the importer added only to reach far notes can go without losing them. -->
-                <div class="settings-row">
-                  <span class="settings-label-with-help" id="{uid}-fit-into">
-                    {t('instrument_settings:fit_into')}
-                    <HelpTooltip buttonStyle="width:1.1rem;height:1.1rem" width={14}>
-                      {t('instrument_settings:fit_into_description')}
-                    </HelpTooltip>
+                <!-- JOINING INTO ANOTHER LAYER: one destination, two ways. Move keeps every note on
+                     its key (the sound follows the destination's scale and instrument); Fit keeps
+                     the sound, each note moved to a key the destination can PLAY (the same note an
+                     octave away when it has one), so a layer the importer added only to reach far
+                     notes can go without losing them. -->
+                <div class="settings-join" role="group" aria-labelledby="{uid}-join">
+                  <span class="settings-join-title" id="{uid}-join">
+                    {t('instrument_settings:join_title')}
                   </span>
-                  <AppSelect
-                    style="width:var(--settings-control-width)"
-                    value={fitSelected.into}
-                    options={fit.options.map((option) => ({
-                      value: option.into,
-                      label: `${labels[option.into]}${
-                        option.into === fit.suggested?.into
-                          ? ` - ${t('instrument_settings:fit_suggested')}`
-                          : ''
-                      }`,
-                    }))}
-                    {disabled}
-                    labelledby="{uid}-fit-into"
-                    surface="composer.layer-fit-into"
-                    onChange={(into) => (fitChoice = into)}
-                  />
-                </div>
-                <div class="settings-row">
-                  <span id="{uid}-fit-missing">{t('instrument_settings:fit_missing')}</span>
-                  <AppSelect
-                    style="width:var(--settings-control-width)"
-                    value={fitPolicy}
-                    options={missingKeyOptions()}
-                    {disabled}
-                    labelledby="{uid}-fit-missing"
-                    surface="composer.layer-fit-missing"
-                    onChange={(policy) => (fitPolicy = policy)}
-                  />
-                </div>
-                <div class="settings-volume-note">
-                  {t('instrument_settings:fit_stats', {
-                    kept: `${fitSelected.plan.stats.kept}`,
-                    octave: `${fitSelected.plan.stats.octave}`,
-                    pitch: `${fitSelected.plan.stats.pitch}`,
-                    merged: `${fitSelected.plan.stats.merged}`,
-                  })}
-                </div>
-                <div class="settings-row">
-                  <span></span>
-                  <AppButton
-                    onclick={() => onMergeFit?.(fitSelected)}
-                    {disabled}
-                    class="settings-arrange-button flex-centered"
-                  >
-                    <IconCompress />
-                    {t('instrument_settings:fit_merge', { name: labels[fitSelected.into] })}
-                  </AppButton>
+                  <div class="settings-row">
+                    <span id="{uid}-join-into">{t('instrument_settings:join_into')}</span>
+                    <AppSelect
+                      style="width:var(--settings-control-width)"
+                      value={fitSelected.into}
+                      options={fit.options.map((option) => ({
+                        value: option.into,
+                        label: `${labels[option.into]}${
+                          option.into === fit.suggested?.into
+                            ? ` - ${t('instrument_settings:fit_suggested')}`
+                            : ''
+                        }`,
+                      }))}
+                      {disabled}
+                      labelledby="{uid}-join-into"
+                      surface="composer.layer-fit-into"
+                      onChange={(into) => (fitChoice = into)}
+                    />
+                  </div>
+                  <div class="settings-join-ways">
+                    <div class="settings-join-way">
+                      <span class="settings-join-way-title"
+                        >{t('instrument_settings:join_move')}</span
+                      >
+                      <span class="settings-volume-note">
+                        {t('instrument_settings:join_move_description')}
+                      </span>
+                      <AppButton
+                        onclick={() => onMerge(fitSelected.into)}
+                        {disabled}
+                        class="settings-arrange-button flex-centered"
+                      >
+                        <IconArrowsUpDown />
+                        {t('instrument_settings:join_move')}
+                      </AppButton>
+                    </div>
+                    <div class="settings-join-way">
+                      <span class="settings-join-way-title"
+                        >{t('instrument_settings:join_fit')}</span
+                      >
+                      <span class="settings-volume-note">
+                        {t('instrument_settings:join_fit_description')}
+                      </span>
+                      <AppButton
+                        onclick={() => onMergeFit?.(fitSelected)}
+                        {disabled}
+                        toggled
+                        class="settings-arrange-button flex-centered"
+                      >
+                        <IconCompress />
+                        {t('instrument_settings:join_fit')}
+                      </AppButton>
+                    </div>
+                  </div>
+                  <div class="settings-row">
+                    <span id="{uid}-fit-missing">{t('instrument_settings:fit_missing')}</span>
+                    <AppSelect
+                      style="width:var(--settings-control-width)"
+                      value={fitPolicy}
+                      options={missingKeyOptions()}
+                      {disabled}
+                      labelledby="{uid}-fit-missing"
+                      surface="composer.layer-fit-missing"
+                      onChange={(policy) => (fitPolicy = policy)}
+                    />
+                  </div>
+                  <div class="settings-volume-note">
+                    {t('instrument_settings:fit_stats', {
+                      kept: `${fitSelected.plan.stats.kept}`,
+                      octave: `${fitSelected.plan.stats.octave}`,
+                      pitch: `${fitSelected.plan.stats.pitch}`,
+                      merged: `${fitSelected.plan.stats.merged}`,
+                    })}
+                  </div>
                 </div>
               {/if}
               {#if strandedCount > 0}
@@ -1092,12 +1096,6 @@
     font-size: 0.75rem;
   }
 
-  .settings-label-with-help {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
   .settings-volume-note {
     font-size: 0.8rem;
     opacity: 0.75;
@@ -1139,6 +1137,38 @@
     font-size: 0.8rem;
     line-height: 1.1;
     white-space: normal;
+  }
+
+  .settings-join {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--menu-background-layer-15);
+  }
+
+  .settings-join-title,
+  .settings-join-way-title {
+    font-weight: bold;
+  }
+
+  .settings-join-ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .settings-join-way {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.4rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--menu-background-layer-15);
+  }
+
+  .settings-join-way .settings-volume-note {
+    flex: 1;
   }
 
   .settings-pair {

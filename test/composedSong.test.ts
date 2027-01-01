@@ -515,6 +515,23 @@ describe('merging a layer folds its notes into another and retires its slot', ()
         expect(song.columns[0].notesOfTrack(1)).toEqual([])
     })
 
+    it('reaches a layer that is not a neighbour, in both directions', () => {
+        //the layer panel's Join > Move takes any destination, not only the layer above or below
+        const down = new ComposedSong('merge far', [INSTRUMENTS[0], INSTRUMENTS[0], INSTRUMENTS[0], INSTRUMENTS[0]])
+        down.addNoteAt(0, 0, numberOf(3), 1)
+        down.addNoteAt(0, 3, numberOf(5), 1)
+        down.mergeTrackInto(0, 3)
+        expect(down.instruments).toHaveLength(3)
+        //the destination slid down one index when the layer before it left
+        expect(down.columns[0].notesOfTrack(2).map((note) => note.id).sort()).toEqual([numberOf(3), numberOf(5)].sort())
+
+        const up = new ComposedSong('merge far', [INSTRUMENTS[0], INSTRUMENTS[0], INSTRUMENTS[0], INSTRUMENTS[0]])
+        up.addNoteAt(0, 3, numberOf(2), 1)
+        up.mergeTrackInto(3, 0)
+        expect(up.instruments).toHaveLength(3)
+        expect(up.columns[0].notesOfTrack(0).map((note) => note.id)).toEqual([numberOf(2)])
+    })
+
     it('onto another instrument and Basepoint the notes press the same keys there', () => {
         //ADR-0007 addendum 2026-12-08: a merge restates the notes by key, as an instrument swap
         //does. Found by capability, never by game id: the first pair where keeping a shared key's

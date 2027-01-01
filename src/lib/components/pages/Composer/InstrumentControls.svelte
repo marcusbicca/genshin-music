@@ -74,7 +74,8 @@
      * same track.
      */
     onMoveLayer: (from: number, to: number, via: 'drag' | 'button') => void;
-    onMerge: (direction: 1 | -1) => void;
+    /** Fold the open layer into the layer at `into`, every note on its key. */
+    onMerge: (into: number) => void;
     /** See InstrumentSettingsPopup: the fold-with-fitting destinations of the open layer. */
     mergeOptions?: (policy: MissingKeyPolicy) => {
       options: ComposedMergeOption[];
@@ -502,8 +503,8 @@
       setNotEditing();
     }}
     onChangePosition={(direction) => onMoveLayer(selected, selected + direction, 'button')}
-    onMerge={(direction) => {
-      onMerge(direction);
+    onMerge={(into) => {
+      onMerge(into);
       //the panel is showing a layer that may no longer exist (a merge removes one), and its own
       //`instrument` prop is read by index - the same close the delete path does, for the same reason
       setNotEditing();
